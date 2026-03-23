@@ -1,8 +1,15 @@
 variables:
   # The AWS region to deploy to
   AWS_REGION: "ap-south-1"
+  AWS_DEFAULT_REGION: "ap-south-1"
   # Provide your AWS Account ID as a CI/CD variable in GitLab to avoid committing it
   ROLE_ARN: "arn:aws:iam::${AWS_ACCOUNT_ID}:role/gitlab-terraform-deploy-role"
+
+# Define the OIDC token globally or in a template
+.oidc_auth:
+  id_tokens:
+    GITLAB_OIDC_TOKEN:
+      aud: https://gitlab.com
 
 stages:
   - validate
@@ -17,12 +24,13 @@ before_script:
     $(aws sts assume-role-with-web-identity
     --role-arn ${ROLE_ARN}
     --role-session-name "GitLabRunner"
-    --web-identity-token ${CI_JOB_JWT_V2}
+    --web-identity-token ${GITLAB_OIDC_TOKEN}
     --duration-seconds 3600
     --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]'
     --output text))
 
 terraform_validate:
+  extends: .oidc_auth
   stage: validate
   image:
     name: hashicorp/terraform:latest
@@ -34,6 +42,7 @@ terraform_validate:
     - terraform plan
 
 terraform_apply:
+  extends: .oidc_auth
   stage: apply
   image:
     name: hashicorp/terraform:latest
