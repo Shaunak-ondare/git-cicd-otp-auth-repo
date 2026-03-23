@@ -1,6 +1,6 @@
 variables:
   # The AWS region to deploy to
-  AWS_REGION: "us-east-1"
+  AWS_REGION: "ap-south-1"
   # Provide your AWS Account ID as a CI/CD variable in GitLab to avoid committing it
   ROLE_ARN: "arn:aws:iam::${AWS_ACCOUNT_ID}:role/gitlab-terraform-deploy-role"
 
