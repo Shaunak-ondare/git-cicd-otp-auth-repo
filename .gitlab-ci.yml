@@ -1,0 +1,42 @@
+variables:
+  # The AWS region to deploy to
+  AWS_REGION: "us-east-1"
+  # Provide your AWS Account ID as a CI/CD variable in GitLab to avoid committing it
+  ROLE_ARN: "arn:aws:iam::${AWS_ACCOUNT_ID}:role/gitlab-terraform-deploy-role"
+
+stages:
+  - validate
+  - apply
+
+before_script:
+  # Install AWS CLI using apk (assuming alpine based image, hashicorp/terraform uses alpine)
+  - apk add --no-cache aws-cli
+  # Assume the role with web identity directly from STS and export credentials
+  - >
+    export $(printf "AWS_ACCESS_KEY_ID=%s AWS_SECRET_ACCESS_KEY=%s AWS_SESSION_TOKEN=%s"
+    $(aws sts assume-role-with-web-identity
+    --role-arn ${ROLE_ARN}
+    --role-session-name "GitLabRunner"
+    --web-identity-token ${CI_JOB_JWT_V2}
+    --duration-seconds 3600
+    --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]'
+    --output text))
+
+terraform_validate:
+  stage: validate
+  image: hashicorp/terraform:latest
+  script:
+    - cd terraform/envs/dev
+    - terraform init
+    - terraform validate
+    - terraform plan
+
+terraform_apply:
+  stage: apply
+  image: hashicorp/terraform:latest
+  script:
+    - cd terraform/envs/dev
+    - terraform init
+    - terraform apply -auto-approve
+  only:
+    - main
