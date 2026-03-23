@@ -24,7 +24,9 @@ before_script:
 
 terraform_validate:
   stage: validate
-  image: hashicorp/terraform:latest
+  image:
+    name: hashicorp/terraform:latest
+    entrypoint: [""]
   script:
     - cd terraform/envs/dev
     - terraform init
@@ -33,7 +35,9 @@ terraform_validate:
 
 terraform_apply:
   stage: apply
-  image: hashicorp/terraform:latest
+  image:
+    name: hashicorp/terraform:latest
+    entrypoint: [""]
   script:
     - cd terraform/envs/dev
     - terraform init
