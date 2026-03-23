@@ -1,2 +1,2 @@
-variable "generate_lambda_arn" {}
-variable "validate_lambda_arn" {}
+variable "generate_lambda_invoke_arn" {}
+variable "validate_lambda_invoke_arn" {}

@@ -72,7 +72,7 @@ module "lambda_validate" {
 }
 
 module "api" {
-  source               = "../../modules/api_gateway"
-  generate_lambda_arn  = module.lambda_generate.lambda_arn
-  validate_lambda_arn  = module.lambda_validate.lambda_arn
+  source                      = "../../modules/api_gateway"
+  generate_lambda_invoke_arn  = module.lambda_generate.lambda_invoke_arn
+  validate_lambda_invoke_arn  = module.lambda_validate.lambda_invoke_arn
 }
