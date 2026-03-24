@@ -6,8 +6,10 @@ import re
 
 dynamodb = boto3.resource('dynamodb')
 sns = boto3.client('sns')
+ses = boto3.client('ses')
 
 PHONE_PATTERN = re.compile(r"^\+[1-9]\d{7,14}$")
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 def handler(event, context):
     trigger_source = event.get('triggerSource')
@@ -69,6 +71,22 @@ def create_auth_challenge(event):
                         Message=f'Your login OTP is: {otp}'
                     )
                     print(f"OTP sent via SMS to {user_id}")
+                elif EMAIL_PATTERN.match(user_id):
+                    sender_email = os.environ.get('OTP_FROM_EMAIL')
+                    if sender_email:
+                        ses.send_email(
+                            Source=sender_email,
+                            Destination={'ToAddresses': [user_id]},
+                            Message={
+                                'Subject': {'Data': 'Your OTP'},
+                                'Body': {
+                                    'Text': {'Data': f'Your login OTP is: {otp}'}
+                                }
+                            }
+                        )
+                        print(f"OTP sent via email to {user_id}")
+                    else:
+                        print(f"OTP_FROM_EMAIL is not configured. OTP for {user_id} is {otp}")
                 else:
                     sns_topic = os.environ.get('SNS_TOPIC_ARN')
                     if sns_topic:

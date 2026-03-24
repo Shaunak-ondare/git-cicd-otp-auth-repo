@@ -37,9 +37,9 @@ terraform_validate:
     entrypoint: [""]
   script:
     - cd terraform/envs/dev
-    - terraform init
+    - terraform init -input=false
     - terraform validate
-    - terraform plan
+    - terraform plan -input=false
 
 terraform_apply:
   extends: .oidc_auth
@@ -48,8 +48,9 @@ terraform_apply:
     name: hashicorp/terraform:latest
     entrypoint: [""]
   script:
+    - test -n "$TF_VAR_otp_from_email" || (echo "TF_VAR_otp_from_email is required for OTP email delivery" && exit 1)
     - cd terraform/envs/dev
-    - terraform init
-    - terraform apply -auto-approve
+    - terraform init -input=false
+    - terraform apply -input=false -auto-approve
   only:
     - main

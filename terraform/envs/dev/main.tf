@@ -38,6 +38,7 @@ module "lambda_triggers" {
   environment_variables = {
     TABLE_NAME    = module.dynamodb.table_name
     SNS_TOPIC_ARN = aws_sns_topic.otp.arn
+    OTP_FROM_EMAIL = var.otp_from_email
   }
 }
 

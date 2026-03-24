@@ -27,6 +27,8 @@ resource "aws_iam_role_policy" "lambda_policy" {
           "dynamodb:GetItem",
           "dynamodb:DeleteItem",
           "sns:Publish",
+          "ses:SendEmail",
+          "ses:SendRawEmail",
           "cognito-idp:AdminInitiateAuth",
           "cognito-idp:AdminRespondToAuthChallenge",
           "cognito-idp:AdminCreateUser"
