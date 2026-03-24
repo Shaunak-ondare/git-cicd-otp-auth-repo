@@ -2,9 +2,12 @@ import os
 import random
 import boto3
 import time
+import re
 
 dynamodb = boto3.resource('dynamodb')
 sns = boto3.client('sns')
+
+PHONE_PATTERN = re.compile(r"^\+[1-9]\d{7,14}$")
 
 def handler(event, context):
     trigger_source = event.get('triggerSource')
@@ -59,19 +62,26 @@ def create_auth_challenge(event):
                 }
             )
             
-            # Send SNS
-            sns_topic = os.environ.get('SNS_TOPIC_ARN')
-            if sns_topic:
-                try:
+            try:
+                if PHONE_PATTERN.match(user_id):
                     sns.publish(
-                        TopicArn=sns_topic,
-                        Message=f'Your login OTP is: {otp}',
-                        Subject='Your OTP'
+                        PhoneNumber=user_id,
+                        Message=f'Your login OTP is: {otp}'
                     )
-                except Exception as e:
-                    print(f"Failed to send SNS: {e}")
-            else:
-                print(f"SNS Topic not found. OTP for {user_id} is {otp}")
+                    print(f"OTP sent via SMS to {user_id}")
+                else:
+                    sns_topic = os.environ.get('SNS_TOPIC_ARN')
+                    if sns_topic:
+                        sns.publish(
+                            TopicArn=sns_topic,
+                            Message=f'Your login OTP is: {otp}',
+                            Subject='Your OTP'
+                        )
+                        print(f"OTP published to SNS topic for {user_id}")
+                    else:
+                        print(f"No SMS destination configured. OTP for {user_id} is {otp}")
+            except Exception as e:
+                print(f"Failed to send OTP notification: {e}")
                 
         # Send minimal payload back
         event['response']['publicChallengeParameters'] = {'message': 'OTP sent'}
