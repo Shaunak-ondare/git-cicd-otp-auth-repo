@@ -10,6 +10,8 @@ ses = boto3.client('ses')
 
 PHONE_PATTERN = re.compile(r"^\+[1-9]\d{7,14}$")
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+OTP_VALIDITY_SECONDS = 300
+OTP_VALIDITY_MINUTES = OTP_VALIDITY_SECONDS // 60
 
 def handler(event, context):
     trigger_source = event.get('triggerSource')
@@ -54,7 +56,8 @@ def create_auth_challenge(event):
         
         if table_name:
             table = dynamodb.Table(table_name)
-            expires_at = int(time.time()) + 300 # 5 minutes TTL
+            expires_at = int(time.time()) + OTP_VALIDITY_SECONDS
+            otp_message = f'Your login OTP is: {otp}. This OTP is valid for {OTP_VALIDITY_MINUTES} minutes.'
             
             table.put_item(
                 Item={
@@ -68,7 +71,7 @@ def create_auth_challenge(event):
                 if PHONE_PATTERN.match(user_id):
                     sns.publish(
                         PhoneNumber=user_id,
-                        Message=f'Your login OTP is: {otp}'
+                        Message=otp_message
                     )
                     print(f"OTP sent via SMS to {user_id}")
                 elif EMAIL_PATTERN.match(user_id):
@@ -80,7 +83,7 @@ def create_auth_challenge(event):
                             Message={
                                 'Subject': {'Data': 'Your OTP'},
                                 'Body': {
-                                    'Text': {'Data': f'Your login OTP is: {otp}'}
+                                    'Text': {'Data': otp_message}
                                 }
                             }
                         )
@@ -92,7 +95,7 @@ def create_auth_challenge(event):
                     if sns_topic:
                         sns.publish(
                             TopicArn=sns_topic,
-                            Message=f'Your login OTP is: {otp}',
+                            Message=otp_message,
                             Subject='Your OTP'
                         )
                         print(f"OTP published to SNS topic for {user_id}")

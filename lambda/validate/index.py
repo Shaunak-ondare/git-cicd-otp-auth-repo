@@ -1,8 +1,11 @@
 import json
 import boto3
 import os
+import re
 
 client = boto3.client('cognito-idp')
+ses = boto3.client('ses')
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 def handler(event, context):
     try:
@@ -31,11 +34,37 @@ def handler(event, context):
              return {'statusCode': 401, 'body': json.dumps({'error': 'Invalid OTP or Session expired.'})}
              
         if 'AuthenticationResult' in response:
+            auth_result = response['AuthenticationResult']
+            token_validity_seconds = auth_result.get('ExpiresIn')
+
+            if EMAIL_PATTERN.match(username):
+                sender_email = os.environ.get('OTP_FROM_EMAIL')
+                if sender_email and token_validity_seconds:
+                    validity_minutes = max(1, token_validity_seconds // 60)
+                    try:
+                        ses.send_email(
+                            Source=sender_email,
+                            Destination={'ToAddresses': [username]},
+                            Message={
+                                'Subject': {'Data': 'OTP validation successful'},
+                                'Body': {
+                                    'Text': {
+                                        'Data': (
+                                            'Your OTP validation is successful and access has been granted. '
+                                            f'Your access token is valid for approximately {validity_minutes} minutes.'
+                                        )
+                                    }
+                                }
+                            }
+                        )
+                    except Exception as email_error:
+                        print(f"Failed to send validation success email: {email_error}")
+
             return {
                 'statusCode': 200,
                 'body': json.dumps({
                     'message': 'OTP validated successfully',
-                    'tokens': response['AuthenticationResult']
+                    'tokens': auth_result
                 })
             }
         else:

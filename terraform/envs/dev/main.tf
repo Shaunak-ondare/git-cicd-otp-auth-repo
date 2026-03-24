@@ -69,6 +69,7 @@ module "lambda_validate" {
   environment_variables = {
     USER_POOL_ID        = module.cognito.user_pool_id
     USER_POOL_CLIENT_ID = module.cognito.user_pool_client_id
+    OTP_FROM_EMAIL      = var.otp_from_email
   }
 }
 
