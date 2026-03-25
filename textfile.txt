@@ -1,3 +1,12 @@
-curl -X POST "https://4jgx1zzul6.execute-api.ap-south-1.amazonaws.com/generate-otp" \
+Generate:
+
+curl -X POST "https://<your-api-id>.execute-api.<region>.amazonaws.com/generate-otp" \
   -H "Content-Type: application/json" \
-  -d '{"phone_number":"+919022384061"}'
+  -d '{"email":"recipient@example.com"}'
+
+
+Validate:
+
+curl -X POST "https://<your-api-id>.execute-api.<region>.amazonaws.com/validate-otp" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"recipient@example.com","otp":"<latest-otp>","session":"<latest-session>"}'
