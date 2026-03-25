@@ -1,6 +1,6 @@
 # Terraform OTP CI/CD
 
-This project provisions a passwordless OTP authentication system on AWS using Terraform, Lambda, Cognito, API Gateway, DynamoDB, SNS, SES, and GitLab CI/CD.
+This project provisions a passwordless OTP authentication system on AWS using Terraform, Lambda, Cognito, API Gateway, DynamoDB, SNS, SES, GitLab CI/CD, and GitHub Actions.
 
 The system supports:
 - OTP generation by API
@@ -90,9 +90,13 @@ terraform -chdir=terraform/envs/dev apply -var "otp_from_email=your-verified-sen
 
 Use a sender email that is verified in SES in the same AWS region.
 
-## GitLab CI/CD Setup
+## CI/CD Setup
 
-This repo includes a GitLab pipeline in [.gitlab-ci.yml](/C:/Users/shaun/Documents/Terraform-OTP-CICD/.gitlab-ci.yml).
+This repo includes:
+- GitLab CI pipeline in [.gitlab-ci.yml](/C:/Users/shaun/Documents/Terraform-OTP-CICD/.gitlab-ci.yml)
+- GitHub Actions workflow in [terraform.yml](/C:/Users/shaun/Documents/Terraform-OTP-CICD/.github/workflows/terraform.yml)
+
+### GitLab CI/CD Variables
 
 Required GitLab CI/CD variables:
 - `AWS_ACCOUNT_ID`
@@ -106,6 +110,34 @@ Notes:
 - `TF_VAR_otp_from_email` is read by Terraform automatically and should be stored as a masked CI/CD variable
 - The pipeline already checks that `TF_VAR_otp_from_email` exists before apply
 - The role ARN is built from `AWS_ACCOUNT_ID`
+
+### GitHub Actions Secrets
+
+Required GitHub repository secrets:
+- `AWS_ROLE_ARN`
+- `TF_VAR_otp_from_email`
+
+Recommended values:
+- `AWS_ROLE_ARN=arn:aws:iam::<your-account-id>:role/<your-github-actions-deploy-role>`
+- `TF_VAR_otp_from_email=your-verified-sender@example.com`
+
+GitHub Actions notes:
+- The workflow uses AWS OIDC through `aws-actions/configure-aws-credentials`
+- The AWS role referenced by `AWS_ROLE_ARN` must trust GitHub's OIDC provider
+- `TF_VAR_otp_from_email` is passed as an environment variable so Terraform can read it automatically without printing it in the command
+- The workflow validates on pull requests and applies on pushes to `main`
+
+### Secrets Checklist
+
+For GitLab CI/CD:
+- `AWS_ACCOUNT_ID`
+- `TF_VAR_otp_from_email`
+
+For GitHub Actions:
+- `AWS_ROLE_ARN`
+- `TF_VAR_otp_from_email`
+
+For both systems, `TF_VAR_otp_from_email` should be a real SES-verified sender email in the same AWS region used by Terraform.
 
 ## How To Use The API
 
@@ -180,6 +212,7 @@ SMS not received:
 If you publish this repository:
 - replace backend details with your own values
 - keep CI/CD variables in GitLab secrets, not in code
+- keep GitHub Actions values in GitHub repository secrets, not in code
 - do not publish live API URLs if you do not want public traffic hitting your endpoint
 - do not publish real test phone numbers, personal emails, OTPs, or session tokens
 
